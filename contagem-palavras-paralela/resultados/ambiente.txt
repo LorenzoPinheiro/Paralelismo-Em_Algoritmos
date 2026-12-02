@@ -1,0 +1,8 @@
+data=2026-12-01 23:46
+sistema=Windows 11 10.0 (amd64)
+java=21.0.12.1 (Eclipse Adoptium)
+nucleos_logicos=16
+threads_testadas=[1, 2, 4, 8, 16]
+gpu=gfx902
+repeticoes=5
+aquecimento=2
