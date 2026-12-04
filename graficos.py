@@ -2,8 +2,9 @@
 Gera os gráficos a partir dos CSV gravados pelo Main.java.
 
     pip install pandas matplotlib
-    python graficos.py            -> salva os PNG em graficos/
-    python graficos.py --mostrar  -> salva e também abre as janelas
+    python graficos.py               -> salva os PNG em graficos/ e abre uma janela com
+                                        todos os gráficos juntos (com barra de rolagem)
+    python graficos.py --sem-janela  -> só salva os PNG, sem abrir a janela
 """
 import os
 import re
@@ -11,8 +12,7 @@ import sys
 
 import matplotlib
 
-if "--mostrar" not in sys.argv:
-    matplotlib.use("Agg")  # só salva os arquivos, sem abrir janelas
+matplotlib.use("Agg")  # os gráficos são desenhados direto em arquivo; a janela é feita no final
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -47,9 +47,15 @@ def fmt(v):
     return f"{v:,.1f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+GERADOS = []  # caminhos dos PNG, na ordem, para montar a imagem única no final
+
+
 def salvar(fig, nome):
     fig.tight_layout()
-    fig.savefig(os.path.join(SAIDA, nome), bbox_inches="tight")
+    caminho = os.path.join(SAIDA, nome)
+    fig.savefig(caminho, bbox_inches="tight")
+    plt.close(fig)
+    GERADOS.append(caminho)
     print("  graficos/" + nome)
 
 
@@ -237,5 +243,62 @@ ax.set_title(f"Todas as execuções medidas - {nome_curto(maior)} ({len(palavras
 ax.grid(axis="x", visible=False)
 salvar(fig, "7_dispersao_amostras.png")
 
-if "--mostrar" in sys.argv:
-    plt.show()
+
+# ---------------- todos os gráficos em uma imagem só ----------------
+def juntar_graficos(caminhos, destino, largura=1600, espaco=40):
+    """Empilha os PNG um embaixo do outro (mesma largura) e salva em uma única imagem."""
+    from PIL import Image  # o Pillow já vem instalado junto com o matplotlib
+
+    imagens = []
+    for c in caminhos:
+        img = Image.open(c).convert("RGB")
+        altura = round(img.height * largura / img.width)
+        imagens.append(img.resize((largura, altura), Image.LANCZOS))
+    total = Image.new("RGB", (largura, sum(i.height for i in imagens) + espaco * (len(imagens) + 1)), "white")
+    y = espaco
+    for img in imagens:
+        total.paste(img, (0, y))
+        y += img.height + espaco
+    total.save(destino)
+    return total
+
+
+def mostrar_com_rolagem(imagem, titulo):
+    """Abre uma janela (Tkinter) com a imagem e barra de rolagem vertical (também rola com a roda do mouse)."""
+    import tkinter as tk
+
+    from PIL import ImageTk
+
+    janela = tk.Tk()
+    janela.title(titulo)
+    # ajusta a imagem à largura da tela, mantendo a proporção
+    largura = min(imagem.width, janela.winfo_screenwidth() - 120)
+    if largura < imagem.width:
+        imagem = imagem.resize((largura, round(imagem.height * largura / imagem.width)))
+    altura_janela = min(imagem.height, janela.winfo_screenheight() - 150)
+    janela.geometry(f"{largura + 20}x{altura_janela}")
+
+    rolagem = tk.Scrollbar(janela, orient="vertical")
+    tela = tk.Canvas(janela, width=largura, height=altura_janela, bg="white", highlightthickness=0,
+                     yscrollcommand=rolagem.set, scrollregion=(0, 0, imagem.width, imagem.height))
+    rolagem.config(command=tela.yview)
+    rolagem.pack(side="right", fill="y")
+    tela.pack(side="left", fill="both", expand=True)
+
+    foto = ImageTk.PhotoImage(imagem)
+    tela.create_image(0, 0, anchor="nw", image=foto)
+    tela.foto = foto  # mantém a referência (senão o Python apaga a imagem)
+    tela.bind_all("<MouseWheel>", lambda e: tela.yview_scroll(int(-e.delta / 120), "units"))  # Windows/macOS
+    tela.bind_all("<Button-4>", lambda e: tela.yview_scroll(-3, "units"))  # Linux
+    tela.bind_all("<Button-5>", lambda e: tela.yview_scroll(3, "units"))
+    janela.mainloop()
+
+
+unica = juntar_graficos(GERADOS, os.path.join(SAIDA, "0_todos_os_graficos.png"))
+print("  graficos/0_todos_os_graficos.png (todos juntos)")
+
+if "--sem-janela" not in sys.argv:
+    try:
+        mostrar_com_rolagem(unica, "Resultados - SerialCPU x ParallelCPU x ParallelGPU (feche a janela para terminar)")
+    except Exception as erro:  # ex.: máquina sem interface gráfica
+        print("Não foi possível abrir a janela (" + str(erro) + "). Veja graficos/0_todos_os_graficos.png")

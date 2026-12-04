@@ -50,7 +50,7 @@ contagem-palavras-paralela/
 ├── lib/jocl-2.0.4.jar   biblioteca JOCL (OpenCL para Java)  <-- a biblioteca fica aqui
 ├── amostras/            textos de entrada (.txt); amostras/geradas/ é criada ao rodar
 ├── resultados/          CSV gerados (resultados.csv, resumo.csv, ambiente.txt)
-├── graficos/            gráficos PNG gerados pelo graficos.py
+├── graficos/            gráficos PNG gerados pelo graficos.py (+ 0_todos_os_graficos.png)
 ├── graficos.py          gera os gráficos com matplotlib
 ├── executar.bat         compila e executa no Windows
 └── executar.sh          compila e executa no Linux/macOS
@@ -58,7 +58,12 @@ contagem-palavras-paralela/
 
 ### Opção 1 — scripts prontos
 
-Windows: dar dois cliques em `executar.bat` (ou rodar no terminal). Linux/macOS: `sh executar.sh`.
+Windows: dar dois cliques em `executar.bat` (ou rodar no terminal). 
+
+```powershell
+./executar.bat
+```
+Linux/macOS: `sh executar.sh`.
 
 ### Opção 2 — comandos manuais (na pasta do projeto)
 
@@ -81,10 +86,11 @@ java -Xmx2g -cp "out:lib/jocl-2.0.4.jar" Main
 | Comando | O que faz |
 | --- | --- |
 | `java ... Main amostras/Dracula-165307.txt vampire` | Conta a palavra no arquivo com os 3 métodos e mostra a saída pedida no enunciado. |
-| `java ... Main` | Bateria completa (~1 min): gera os textos maiores, roda todos os testes, grava os CSV e chama o `graficos.py`. |
+| `java ... Main` | Bateria completa (~1 min): gera os textos maiores, roda todos os testes, grava os CSV e chama o `graficos.py`, que abre a janela com todos os gráficos (feche a janela para terminar). |
 | `java ... Main rapido` | Bateria curta (só as 3 amostras e a palavra "the"), para conferir se está tudo funcionando. |
 | `java ... Main semgraficos` | Bateria completa sem chamar o Python. |
-| `python graficos.py` | Refaz os gráficos a partir dos CSV, sem rodar os testes de novo. |
+| `python graficos.py` | Refaz os gráficos a partir dos CSV, sem rodar os testes de novo, e abre a janela com todos eles. |
+| `python graficos.py --sem-janela` | Só salva os PNG, sem abrir a janela. |
 
 Exemplo de saída (modo de um arquivo):
 
@@ -143,7 +149,7 @@ Para cada combinação (texto, palavra, método, threads) o `Main` grava no `res
 - **Eficiência** E = S / p (só para a CPU, com *p* = número de threads);
 - **Fração serial estimada** (métrica de Karp-Flatt, derivada da Lei de Amdahl): e = (1/S − 1/p) / (1 − 1/p).
 
-Arquivos gerados: `resultados/resultados.csv` (todas as execuções, uma por linha), `resultados/resumo.csv` (estatísticas) e `resultados/ambiente.txt` (máquina usada). Os gráficos são feitos pelo `graficos.py` (pandas + matplotlib); quando o gráfico mostra "média das palavras", é a média dos tempos das 3 palavras.
+Arquivos gerados: `resultados/resultados.csv` (todas as execuções, uma por linha), `resultados/resumo.csv` (estatísticas) e `resultados/ambiente.txt` (máquina usada). Os gráficos são feitos pelo `graficos.py` (pandas + matplotlib), que salva cada um em `graficos/`, junta todos em uma imagem só (`graficos/0_todos_os_graficos.png`) e a abre em uma janela com barra de rolagem (Tkinter) para ver todos os resultados de uma vez; quando o gráfico mostra "média das palavras", é a média dos tempos das 3 palavras.
 
 ## 4. Resultados e Discussão
 
@@ -316,6 +322,6 @@ clEnqueueReadBuffer(fila, memTotal, CL_TRUE, 0, Sizeof.cl_int, Pointer.to(total)
 | `src/ParallelCPU.java` | Versão paralela com pool de threads |
 | `src/ParallelGPU.java` | Versão OpenCL (JOCL), com o kernel |
 | `src/Texto.java` | Leitura do arquivo e regra de palavra (comum aos três) |
-| `graficos.py` | Geração dos gráficos (pandas + matplotlib) |
+| `graficos.py` | Geração dos gráficos (pandas + matplotlib) e janela com todos os gráficos juntos (Tkinter, com rolagem) |
 
 **Link do projeto no GitHub: https://github.com/LorenzoPinheiro/Paralelismo-Em_Algoritmos**
